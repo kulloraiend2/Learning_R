@@ -60,7 +60,7 @@ failinimi <- "PA121_20260903-093258.csv"
 failinimi <- "TO043_20260830-113408.csv"
 
 # IA002: TARBIJAHINNAINDEKS
-failinimi <- "IA002_20260907-104223.csv"
+failinimi <- "IA002_20261007-113810.csv"
 
 # IA06: EKSPORDIHINNAINDEKS
 failinimi <- "IA06_20260921-091537.csv"
@@ -72,7 +72,10 @@ failinimi <- "IA028_20260923-223536.csv"
 failinimi <- "IA045_20260921-092755.csv"
 
 # IA0230: TARBIJAHINDADE HARMONEERITUD INDEKS
-failinimi <- "IA0230_20260916-125144.csv"
+failinimi <- "IA0230_20261015-081214.csv"
+
+# IA0250: KONSTANTSE MAKSUMÄÄRAGA TARBIJAHINDADE HARMONEERITUD INDEKS, 
+failinimi <- "IA0250_20261015-121254.csv"
 
 # IA0286: OMANIKU KASUTUSES OLEVA ELUASEME HINNAINDEKS
 failinimi <- "IA0286_20260923-224021.csv"
@@ -134,17 +137,26 @@ failinimi <- "RR10_20260901-112120.csv"
 # RAA0061: SISEMAJANDUSE KOGUPRODUKT TARBIMISE MEETODIL (ESA 2010)
 failinimi <- "RAA0061_20260831-173434.csv"
 
+# KM024: HULGIKAUBANDUSETTEVÕTETE MÜÜGITULU VÄÄRTUS- JA MAHUINDEKS TEGEVUSALA (EMTAK 2008) JÄRGI
+failinimi <- "KM024_20260930-113420.csv"
+
 # KM0104: KAUPADE JAEMÜÜK 
 failinimi <- "KM0104_20260831-102022.csv"
+
+# TE011: TEENUSTE MÜÜGI- JA MAHUINDEKSID
+failinimi <- "TE011_20260930-114304.csv"
 
 # TE0114: TEENINDUSETTEVÕTETE TULUD JA KULUD
 failinimi <- "TE0114_20260901-142936.csv"
 
-# TE011: TEENUSTE MÜÜGI- JA MAHUINDEKSID
-failinimi <- "TE011_20260901-144005.csv"
-
 # VKK10: KAUPADE EKSPORT JA IMPORT | voog, kaup (KN), riik, näitaja ning kuu
-failinimi <- "VKK10_20260909-110052.csv"
+failinimi <- "VKK10_20261012-111323.csv"
+
+# VKK14: KAUPADE EKSPORT JA IMPORT
+failinimi <- "VKK14_20261011-104300.csv"
+
+# VKK24: KAUPADE EKSPORT JA IMPORT 
+failinimi <- "VKK24_20261012-114720.csv"
 
 # VKT18 Teenuse väärtus, miljonit eurot | voog, tegevusala, hõivatute arv ning aasta
 failinimi <- "VKT18_20260921-130433.csv"
@@ -152,14 +164,17 @@ failinimi <- "VKT18_20260921-130433.csv"
 # VKT24 Teenuse väärtus, miljonit eurot | voog, partnertsoon, teenus (EBOPS) ning kvartal
 failinimi <- "VKT24_20260902-094801.csv"
 
+# TO0053: TÖÖSTUSTOODANGU MAHUINDEKS TEGEVUSALA (EMTAK 2008) JÄRGI (KUUD)
+failinimi <- "TO0053_20261005-115143.csv"
+
 # TO0083: TÖÖSTUSTOODANGU MÜÜGIINDEKS | Näitaja, Tegevusala, Korrigeerimine ning Vaatlusperiood
-failinimi <- "TO0083_20260904-111235.csv"
+failinimi <- "TO0083_20261005-105000.csv"
 
 # TO031: TÖÖSTUSTOODETE TOOTMINE | Näitaja, Toode ning Vaatlusperiood
-failinimi <- "TO031_20260904-112919.csv"
+failinimi <- "TO031_20261005-125542.csv"
 
 # TO043: TÖÖSTUSTOODANG | Näitaja, Tegevusala ning Vaatlusperiood
-failinimi <- "TO043_20260905-213427.csv"
+failinimi <- "TO043_20261005-124107.csv"
 
 # KE032: ELEKTRIJAAMADE VÕIMSUS
 failinimi <- "KE032_20260907-104928.csv"
@@ -178,6 +193,9 @@ failinimi <- "PAT21_20260908-105842.csv"
 
 # SKK01: SOTSIAALKAITSEKULUTUSED
 failinimi <- "SKK01_20260910-105631.csv"
+
+# TU51: ELANIKE ÖÖBIMISEGA SISE- JA VÄLISREISID 
+failinimi <- "TU51_20261012-175918.csv"
 
 # TU121: MAJUTATUD
 failinimi <- "TU121_20260910-110743.csv"
@@ -202,6 +220,12 @@ failinimi <- "PM18_20260925-150022.csv"
 
 # PM19: PIIMATOODETE TOOTMINE 
 failinimi <- "PM19_20260925-151045.csv"
+
+# PM54: PÕLLUMAJANDUSTOODANG, VAHETARBIMINE, LISANDVÄÄRTUS, KAPITALI KOGUMAHUTUS VASTAVA AASTA ALUSHINDADES JA PÕLLUMAJANDUSE TÖÖJÕUD
+failinimi <- "PM54_20261002-130413.csv"
+
+# PM55: PÕLLUMAJANDUSTOODANG, VAHETARBIMINE, LISANDVÄÄRTUS JA KAPITALI KOGUMAHUTUS EELMISE AASTA ALUSHINDADES
+failinimi <- "PM55_20261002-130834.csv"
 
 # TS205: LENNULIIKLUS TALLINNA LENNUJAAMA KAUDU 
 failinimi <- "TS205_20260925-144751.csv"
@@ -862,6 +886,12 @@ find_ts_reliability <- function(ts_data) {
     filter(length(Periood) > 3) |> 
     ungroup()
   
+  # Interpoleerime puuduvad väärtused. STL dekompositsioonil ei või olla puuduvaid, NA väärtusi
+  # ToDo: Kas peaks interpoleerima ka ilma dekomponeerimata mudeli jaoks?
+  ts_data <- ts_data |>
+    # Interpoleerime NA väärtused ARIMA abil seeriate kaupa
+    model(arima_impute = ARIMA(value)) |>
+    interpolate(ts_data)
   
   # Eralda andmetest viimane periood, mille väärtusi tahame kontrollida
   ts_data_new <- ts_data |> 
@@ -871,10 +901,12 @@ find_ts_reliability <- function(ts_data) {
   ts_data_old <- ts_data |> 
     filter_index(~ as.character(max_period - 1))
   
-  # Leia eelmevatest perioodidest mudelid
+  # Leia eelmevatest perioodidest mudelid ja prognoosid
+  
+  # Leia mudelid ilma seeriaid dekomponeerimata
   # Mudelite sobitamine (ARIMA, ETS ja kombineeritud ansambel)
   # Tulemuseks on mable (model table), kus igal real on vastava seeria mudelid
-  mudelid <- ts_data_old |>
+  mudelid_auto <- ts_data_old |>
     
     model(
       # 1. Klassikaline ARIMA
@@ -915,7 +947,7 @@ find_ts_reliability <- function(ts_data) {
     mutate(
       # Ansambel A: Kõigi mudelite võrdselt kaalutud keskmine 
       # kombineeritud = (auto_arima + auto_ets + nnetar + prophet) / 4,
-      kombineeritud = (auto_arima + auto_ets) / 2 #,
+      auto_kombineeritud = (auto_arima + auto_ets) / 2 #,
   
       # Ansambel B: Kaalutud keskmine (nt suurem kaal stabiilsetel statistilistel mudelitel)
       # ansambel_kaaludega = (0.35 * auto_arima) + (0.35 * auto_ets) + (0.15 * nnetar) + (0.15 * prophet)
@@ -927,12 +959,80 @@ find_ts_reliability <- function(ts_data) {
   
   # Prognoosid järgmiseks 1 perioodiks 
   # Tulemuseks on fable (forecast table) koos jaotuste ja punktprognoosidega (.mean)
-  prognoosid <- mudelid |>
-    
-    # select(-c(auto_ets, kombineeritud)) |> 
+  fc_auto <- mudelid_auto |>
     
     forecast(h = 1) # 1 periood ette
   
+  # Leia mudelid dekomponeeritud seeriatest
+  mudelid_stl <- ts_data_old |>
+    model(
+      # A. Dekompositsioon + ARIMA
+      dcomp_arima = decomposition_model(
+        STL(value ~ trend() + season(window = "periodic")),
+        ARIMA(season_adjust),
+        SNAIVE(season_year)
+      ),
+      # B. Dekompositsioon + ETS
+      dcomp_ets = decomposition_model(
+        STL(value ~ trend() + season(window = "periodic")),
+        ETS(season_adjust ~ season("N")),
+        SNAIVE(season_year)
+      )
+    ) # |>
+  # # C. 50/50 Ansambel
+  # mutate(
+  #   # ensemble = (dcomp_arima + dcomp_ets) / 2 # ei tööta siin
+  #   ensemble = combination_model(dcomp_arima, dcomp_ets, weights = c(0.5, 0.5)) # ei tööta siin
+  # )
+  
+  # Viga tekib seetõttu, et combination_model() on loodud kasutamiseks funktsiooni model() sees mudelifunktsioonina, 
+  # mitte mutate() sees juba sobitatud mudelitulpade peal. 
+  # Samal ajal takistab decomposition_model() pesastatud ülesehitus selle otsest kombineerimist mable sees.
+  
+  # Kõige puhtam, lollikindlam ja ametlik fable töövoog selliste mudelite kombineerimiseks on teha ansambel prognoositulemuste (fable) tasemel.
+  
+  # Prognoosime mõlema mudeliga korraga ja liidame 50/50 ansambli otse prognoositabelisse:
+  
+  # Koosta prognoosid dekomponeeritud mudelitest
+  fc_decomp <- mudelid_stl |>
+    forecast(h = 1)
+  
+  # Arvuta ansambel (50/50 kaalutud keskmine jaotustest) prognooside pealt.
+  # Ei jookse kokku metaandmete vigadega: Hoiab ära build_mable() ja combination_model() sisemised konfliktid.
+  
+  # Käsitleb määramatust korrektselt: (value[1] + value[2]) / 2 ei arvuta mitte ainult punktprognoosi keskmist, 
+  # vaid kombineerib ka prognoosi veavahemikud (prediction intervals).
+  fc_ensemble <- fc_decomp |>
+    # fc_decomp on fable (mis baseerub tsibble struktuuril) ning tsibble reeglite kohaselt ei tohi ajaindeksit (Periood) 
+    # panna funktsiooni group_by() sisse tavalise rühmitustunnusena.
+    
+    # Selleks, et saaks vabalt rühmitada korraga võtmete ja indeksi (Periood) järgi, tuleb objekt enne summarise() 
+    # tehet korraks vabastada tsibble piirangutest käsuga as_tibble(), teha keskmistamine ära ning 
+    # seejärel vormistada see tagasi fable objektiks funktsiooniga as_fable().
+    as_tibble() |>
+    # Grupeeri automaatselt seeriate võtmete (nt Näitaja, Tegevusala) pluss ajaindeksi veeru järgi
+    group_by(across(all_of(c(key_vars(ts_data), time_var)))) |>
+    summarise(
+      # Tehe ei liida kokku pelgalt keskväärtusi, vaid arvutab matemaatilise tehte kahe jaotusega:
+      # Uus jaotus = 1/2 ARIMA + 1/2 ETS
+      # Mõju prognoosile:Säilitab prognoosivea ja määramatuse: Uue jaotuse keskväärtus on mõlema mudeli keskmine, 
+      # kuid sellel on ka reaalne hajuvus. (Var > 0).
+      # Kuvab korrektsed usaldusvahemikud: Graafikul autoplot() tekivad ansamblile realistlikud 80% ja 95% prognoosikoridorid.
+      # Kuna kasutada: Kui soovid korrektset prognoosimudelit, kus lisaks keskmisele ootusele soovid hinnata ka parimat/halvimat stsenaariumi ning riske.
+      value = (value[1] + value[2]) / 2,   # liidab tõenäosusjaotused, annab edasi adekvaatse hinnangu tuleviku määramatusele.
+      .mean = mean(.mean),
+      .groups = "drop"
+    ) |>
+    mutate(.model = "dcmp_kombineeritud") |>
+    as_fable(
+      index = !!time_var, # Periood, 
+      key = key_vars(ts_data), 
+      response = "value", 
+      distribution = value
+    )
+  
+  # Ühenda mittedekomponeeritud seeriatest prognoosid ja kõik dekomponeeritud seeriate prognoosid üheks tabeliks  
+  prognoosid <- bind_rows(fc_auto, fc_decomp, fc_ensemble)
   
   # Testandmeteks on viimane periood, mille väärtusi tahame kontrollida
   # Arvuta testandmete põhjal täpsused ja vali igale seeriale parima täpsusega mudel
@@ -1053,7 +1153,7 @@ find_ts_reliability <- function(ts_data) {
       
     ) 
   
-  # Salvesta prognooside ja tegelike väärtuste võrdlus Excelisse
+  # Prognooside ja tegelike väärtuste võrdlus Excelisse salvestamiseks sobivasse vormingusse
   
   exceli_tabel <- ts_comp |> 
     
@@ -1155,7 +1255,7 @@ ts_diff <- ts_data |>
   # 3. Arvutame erinevuse ja soovi korral ka % kasvu
   mutate(
     diff_yoy = difference(value, lag = freq),
-    pct_yoy  = round((value / lag(value, freq) - 1) * 100, digits = 1)
+    pct_yoy  = round((value / lag(value, n = freq) - 1) * 100, digits = 1)
   ) |> 
   ungroup() |> 
   # Jäta ainult viimane periood
@@ -1193,6 +1293,7 @@ write.xlsx(ts_rel, file = paste(str_split_i(failinimi, "_", 1), "näitajate anal
 unique(ts_data$Näitaja)
 unique(ts_data$Tegevusala)
 unique(ts_data$Lisadimensioon)
+unique(ts_data$Kaubagrupp)
 unique(prognoosid$.model)
 
 naitaja_valik = "Tuuleelektrijaamade kasutatud võimsus, MW"
@@ -1355,3 +1456,213 @@ prognoosid |>
   ) +
   theme_minimal()
   
+# Kuva ühe Kaubagrupi graafik
+prognoosid |>
+  filter(
+    Kaubagrupp == "Toit ja mittealkohoolsed joogid"
+  ) |>
+  # Funktsioonis autoplot() (pakett feasts / fabletools) värvitakse usaldusvahemike taustad (fill) ja 
+  # prognoosijooned (colour) vaikimisi mudeli (.model) alusel.
+  # Tahan kõik usaldusvahemikud sama värvi.
+  mutate(.model = mudeli_valik[1]) |> 
+  
+  autoplot(ts_data, level = c(80, 95)) +
+  labs(
+    title = paste0("Prognoos (", mudeli_valik, ")"),
+    subtitle = "Toit ja mittealkohoolsed joogid", #paste(lisadimensiooni_valik),
+    x = "Kvartal",
+    y = "Väärtus"
+  ) +
+  theme_minimal()
+
+
+# Uuri aegridade dekompositsiooni
+
+# Eeldame ühte konkreetset seeriat ts_data seast:
+unique(ts_data$Näitaja)
+unique(ts_data$`Reisi eesmärk`)
+
+ts_single <- ts_data |> 
+  filter(
+    Näitaja == "Ööbimisega sisereiside arv, tuhat",
+    `Reisi eesmärk` == "Tuttava või sugulase külastamine"
+  )
+
+# STL dekomponeerimine
+dcmp <- ts_single |>
+  model(stl = STL(value ~ trend(window = 13) + season(window = "periodic")))
+
+# str(dcmp)
+
+# Komponentide automaatne visualiseerimine (autoplot)
+components(dcmp) |> 
+  autoplot() +
+  labs(
+    title = "Aegrea STL dekomponeerimine",
+    subtitle = "Algandmed, trend, hooajalisus ja jäägid"
+  )
+
+
+
+# Dekomponeerimisel põhinev prognoos
+fit <- ts_single |>
+  model(
+    dcomp_arima = decomposition_model(
+      STL(value ~ trend() + season()),
+      ARIMA(season_adjust ~ pdq()), # prognoosib sesoonsuseta rida
+      SNAIVE(season_year)           # prognoosib perioodilist komponenti
+    )
+  )
+
+# str(fit)
+
+# Prognoosi 8 kvartalit ette ja kuva graafikul
+prognoosid <- fit |> 
+  forecast(h = "2 years") 
+
+prognoosid |> 
+  autoplot(ts_single) +
+  labs(title = "Dekomponeeritud aegrea prognoos 2 aastaks ette")
+
+
+# Kõigi seeriate dekompositsioon ----
+
+# 1. Kõigi seeriate dekomponeerimine ja komponentide vaatamine
+
+# 1. Kontrolli, kas on puuduvaid kvartaleid (ajaindeksi lüngad)
+has_gaps(ts_data)
+scan_gaps(ts_data)
+
+# 2. Kontrolli, millistes seeriates on konkreetselt NA väärtused
+ts_data |> 
+  as_tibble() |> 
+  group_by(`Reisi eesmärk`) |> 
+  summarise(
+    na_count = sum(is.na(value)),
+    total = n()
+  ) |> 
+  filter(na_count > 0)
+
+# 2. Lahendus: Lünkade täitmine ja interpoleerimine enne mudelit
+# fable ökosüsteemis on standardne lahendus täita lüngad ajaindeksis (fill_gaps()) ning 
+# interpoleerida puuduvad väärtused funktsiooniga interpolate() või lineaarse lähendusega:
+
+# 1. Täidame indeksi lüngad ja interpoleerime puuduvad väärtused
+ts_clean <- ts_data |>
+  fill_gaps() |>
+  # Interpoleerime NA väärtused ARIMA abil seeriate kaupa
+  model(arima_impute = ARIMA(value)) |>
+  interpolate(ts_data)
+
+# Kui puuduvad väärtused on tegelikult 0-d (nt mõnel kvartalil reise ei toimunud):
+# ts_clean <- ts_data |>
+#   fill_gaps(value = 0)
+
+# Alternatiiv (kui soovid kiiret lineaarset/viimase väärtuse asendust ilma mudelita):
+# library(tidyr)
+# ts_clean <- ts_data |> fill_gaps() |> mutate(value = zoo::na.approx(value, na.rm = FALSE))
+
+# Või tidyr::fill() abil
+# Fills missing values in selected columns using the next or previous entry. 
+# This is useful in the common output format where values are not repeated, and are only recorded when they change.
+# ts_clean <- ts_data |> fill_gaps() |>
+#   tidyr::fill(value, .direction = "down")  # STL ei luba NA-väärtusi
+
+# Kui soovid esmalt kõigi 10 seeria komponendid (trend, sesoonsus, jääk) kätte saada ja analüüsida:
+
+# 1. Dekomponeeri kõik seeriad korraga STL meetodiga
+dcmp_all <- ts_clean |>
+  model(stl = STL(value ~ trend() + season(window = "periodic")))
+
+# 2. Eralda kõigi seeriate komponendid (tulemuseks on tsibble kõigi võtmetega)
+components_all <- components(dcmp_all)
+
+# Soovi korral filtreeri ja kuva ühe konkreetse eesmärgi komponendid:
+
+components_all |>
+  filter(`Reisi eesmärk` == "Tuttava või sugulase külastamine") |>
+  autoplot()
+
+# 3. Terve mudeliahela käivitamine puhtal andmestikul
+# Nüüd jooksevad nii STL kui ka dekompositsioonipõhised mudelid ilma vigadeta:
+
+fit_all <- ts_clean |>
+  model(
+    # A. Dekompositsioon + ARIMA
+    dcomp_arima = decomposition_model(
+      STL(value ~ trend() + season(window = "periodic")),
+      ARIMA(season_adjust),
+      SNAIVE(season_year)
+    ),
+    # B. Dekompositsioon + ETS
+    dcomp_ets = decomposition_model(
+      STL(value ~ trend() + season(window = "periodic")),
+      ETS(season_adjust ~ season("N")),
+      SNAIVE(season_year)
+    )
+  ) # |>
+  # # C. 50/50 Ansambel
+  # mutate(
+  #   # ensemble = (dcomp_arima + dcomp_ets) / 2 # ei tööta siin
+  #   ensemble = combination_model(dcomp_arima, dcomp_ets, weights = c(0.5, 0.5)) # ei tööta siin
+  # )
+
+# See viga tekib seetõttu, et combination_model() on loodud kasutamiseks funktsiooni model() sees mudelifunktsioonina, 
+# mitte mutate() sees juba sobitatud mudelitulpade peal. 
+# Samal ajal takistab decomposition_model() pesastatud ülesehitus selle otsest kombineerimist mable sees.
+
+# Kõige puhtam, lollikindlam ja ametlik fable töövoog selliste mudelite kombineerimiseks on teha ansambel prognoositulemuste (fable) tasemel.
+
+# Prognoosime mõlema mudeliga korraga ja liidame 50/50 ansambli otse prognoositabelisse:
+
+# 2. Koosta prognoosid (nt 2 aastat / 8 kvartalit)
+fc_all <- fit_all |>
+  forecast(h = "2 years")
+
+# 3. Arvuta ansambel (50/50 kaalutud keskmine jaotustest)
+# Ei jookse kokku metaandmete vigadega: Hoiab ära build_mable() ja combination_model() sisemised konfliktid.
+
+# Käsitleb määramatust korrektselt: (value[1] + value[2]) / 2 ei arvuta mitte ainult punktprognoosi keskmist, 
+# vaid kombineerib ka prognoosi veavahemikud (prediction intervals).
+fc_ensemble <- fc_all |>
+  # fc_all on fable (mis baseerub tsibble struktuuril) ning tsibble reeglite kohaselt ei tohi ajaindeksit (Periood) 
+  # panna funktsiooni group_by() sisse tavalise rühmitustunnusena.
+
+  # Selleks, et saaks vabalt rühmitada korraga võtmete ja indeksi (Periood) järgi, tuleb objekt enne summarise() 
+  # tehet korraks vabastada tsibble piirangutest käsuga as_tibble(), teha keskmistamine ära ning 
+  # seejärel vormistada see tagasi fable objektiks funktsiooniga as_fable().
+  as_tibble() |>
+  group_by(Näitaja, `Reisi eesmärk`, Periood) |>
+  summarise(
+    # Tehe ei liida kokku pelgalt keskväärtusi, vaid arvutab matemaatilise tehte kahe jaotusega:
+    # Uus jaotus = 1/2 ARIMA + 1/2 ETS
+    # Mõju prognoosile:Säilitab prognoosivea ja määramatuse: Uue jaotuse keskväärtus on mõlema mudeli keskmine, 
+    # kuid sellel on ka reaalne hajuvus. (Var > 0).
+    # Kuvab korrektsed usaldusvahemikud: Graafikul autoplot() tekivad ansamblile realistlikud 80% ja 95% prognoosikoridorid.
+    # Kuna kasutada: Kui soovid korrektset prognoosimudelit, kus lisaks keskmisele ootusele soovid hinnata ka parimat/halvimat stsenaariumi ning riske.
+    value = (value[1] + value[2]) / 2,   # liidab tõenäosusjaotused, annab edasi adekvaatse hinnangu tuleviku määramatusele.
+    .mean = mean(.mean),
+    .groups = "drop"
+  ) |>
+  mutate(.model = "ensemble") |>
+  as_fable(
+    index = Periood, 
+    key = c(Näitaja, `Reisi eesmärk`), 
+    response = "value", 
+    distribution = value
+  )
+
+# 4. Ühenda kõik kolm prognoosi üheks tabeliks
+fc_final <- bind_rows(fc_all, fc_ensemble)
+
+# Tulemuste visualiseerimine
+
+fc_final |>
+  filter(`Reisi eesmärk` == "Tuttava või sugulase külastamine") |>
+  autoplot(ts_clean |> filter_index("2018 Q1" ~ .), level = NULL) +
+  labs(
+    title = "Puhkusereiside prognoos: ARIMA vs ETS vs Ansambel",
+    y = "Tuhat reisi",
+    x = "Kvartal"
+  ) +
+  theme_minimal()
