@@ -231,7 +231,7 @@ failinimi <- "PM55_20261002-130834.csv"
 failinimi <- "TS205_20260925-144751.csv"
 
 # TT065: REGISTREERITUD TÖÖTUD
-failinimi <- "TT065_20260916-125757.csv"
+failinimi <- "TT065_20261016-130523.csv"
 
 # TT066: REGISTREERITUD TÖÖTUD | Aasta, Kuu, Piirkond/maakond ning Haridustase
 failinimi <- "TT066_20260917-105657.csv"
@@ -881,17 +881,26 @@ find_ts_reliability <- function(ts_data) {
     # väärtus puudub, pole mõtet analüüsida.
     # Eemalda seeriad, millel viimase perioodi väärtus puudub
     group_by_key() |>
-    filter(max(Periood, na.rm = TRUE) == max_period) |> 
+    filter(max(!!sym(time_var), na.rm = TRUE) == max_period) |> 
+    # filter(max(Periood, na.rm = TRUE) == max_period) |> 
     # Väga lühikesed seeriad jäta välja
-    filter(length(Periood) > 3) |> 
+    filter(length(!!sym(time_var)) > 3) |> 
     ungroup()
   
-  # Interpoleerime puuduvad väärtused. STL dekompositsioonil ei või olla puuduvaid, NA väärtusi
-  # ToDo: Kas peaks interpoleerima ka ilma dekomponeerimata mudeli jaoks?
-  ts_data <- ts_data |>
-    # Interpoleerime NA väärtused ARIMA abil seeriate kaupa
-    model(arima_impute = ARIMA(value)) |>
-    interpolate(ts_data)
+  # Interpoleerime ainult siis, kui veerus 'value' tegelikult leidub NA väärtusi
+  # funktsioon interpolate() eeldab andmestikus vähemalt ühe NA väärtuse olemasolu. 
+  # Kui üheski seerias puuduvaid väärtusi ei leidu (või kui konkreetse seeria sees NA-sid pole), 
+  # jääb mudeli sisemine asendusstruktuur tühjaks ja kood viskab indekseerimisvea subscript out of bounds.
+  if (anyNA(ts_data$value)) {
+  
+    # Interpoleerime puuduvad väärtused. STL dekompositsioonil ei või olla puuduvaid, NA väärtusi
+    # ToDo: Kas peaks interpoleerima ka ilma dekomponeerimata mudeli jaoks?
+    ts_data <- ts_data |>
+      # Interpoleerime NA väärtused ARIMA abil seeriate kaupa
+      model(arima_impute = ARIMA(value)) |>
+      interpolate(ts_data)
+    
+  }
   
   # Eralda andmetest viimane periood, mille väärtusi tahame kontrollida
   ts_data_new <- ts_data |> 
@@ -1287,7 +1296,7 @@ prognoosid <- res$prognoosid
 write.xlsx(ts_rel, file = paste(str_split_i(failinimi, "_", 1), "näitajate analüüs.xlsx"))
 
 
-# Illustreeri graafiliselt
+# Illustreeri graafiliselt ----
 
 # Filtreeri välja üks konkreetse näitaja ja joonista prognoosi koos ajalooga
 unique(ts_data$Näitaja)
@@ -1459,7 +1468,7 @@ prognoosid |>
 # Kuva ühe Kaubagrupi graafik
 prognoosid |>
   filter(
-    Kaubagrupp == "Toit ja mittealkohoolsed joogid"
+    Kaubagrupp == "Eluase"
   ) |>
   # Funktsioonis autoplot() (pakett feasts / fabletools) värvitakse usaldusvahemike taustad (fill) ja 
   # prognoosijooned (colour) vaikimisi mudeli (.model) alusel.
@@ -1475,6 +1484,98 @@ prognoosid |>
   ) +
   theme_minimal()
 
+# Kuva kõigi võtmemuutujate olulisemad erinevused korraga pikemalt, kasutades surrogaatvõtit
+
+prognoosid_crop <- prognoosid |>
+
+  # Jäta ainult huvipakkuvad prognoosid
+  semi_join(
+    ts_rel |>
+      filter(
+        Tegelik > 100,
+        abs(`z-skoor`) > 2
+      ) |>
+      arrange(desc(abs(`z-skoor`))),
+    by = key_vars(ts_data)
+  ) |>
+
+  # # Pane kõik võtmemuutujad kokku surrogaatvõtmeks
+  # unite(
+  #   col = "Surrogate_key",
+  #   all_of(key_vars(ts_data)),
+  #   sep = " ",
+  #   remove = FALSE  # eemaldab vanad võtmeveerud (kui soovid jätta alles, pane FALSE)
+  # ) |> 
+  # 
+  # # Tekkis tibble. Tee uuesti tsibble-ks uue surrogaatvõtmega
+  # as_tsibble(
+  #   key = c(Surrogate_key, .model),
+  #   index = !!index_var(ts_data)
+  # ) |> 
+  
+  # Pane kõik võtmemuutujad kokku surrogaatvõtmeks
+  mutate(
+    surrogate_key = do.call(paste, c(across(all_of(key_vars(ts_data))), sep = " "))
+  )  
+  
+ts_data_crop <- ts_data |> 
+  
+  # Pane kõik võtmemuutujad kokku surrogaatvõtmeks
+  mutate(
+    surrogate_key = do.call(paste, c(across(all_of(key_vars(ts_data))), sep = " "))
+  ) |> 
+  
+  # Jäta valitud prodnoosidele vastavad aegread
+  semi_join(prognoosid_crop, by = "surrogate_key")
+
+prognoosid_crop |> 
+  
+  # Funktsioonis autoplot() (pakett feasts / fabletools) värvitakse usaldusvahemike taustad (fill) ja 
+  # prognoosijooned (colour) vaikimisi mudeli (.model) alusel.
+  # Tahan kõik usaldusvahemikud sama värvi.
+  # mutate(.model = .model[1]) |> 
+  
+  autoplot(ts_data_crop, level = c(80, 95)) +
+  facet_wrap(~ surrogate_key, scales = "free_y") +
+  labs(
+    title = paste0("Valitud prognoosid"),
+    x = "Periood",
+    y = "Väärtus"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "none")
+
+# Kuva kõigi võtmemuutujate olulisemad erinevused korraga ----
+prognoosid |> 
+  
+  # Jäta ainult huvipakkuvad prognoosid
+  semi_join(
+    ts_rel |>
+      filter(
+        # Tegelik > 50,
+        abs(`z-skoor`) > 0
+      ) |>
+      arrange(desc(abs(`z-skoor`))),
+    by = key_vars(ts_data)
+  ) |>
+  
+  autoplot(ts_data, level = c(80, 95)) +
+  # 2. Jagame paneelideks mitme võtme kombinatsiooni alusel
+  facet_wrap(
+    # vars(`Piirkond/Haldusüksus`, Lisadimensioon), 
+    # vars() ootab sümboleid või loendit väljenditest, samas kui key_vars() tagastab tavalise tekstivektori (nt c("Näitaja", "Reisi eesmärk")).
+    # Funktsioon rlang::syms() teisendab tekstilised veerunimed sümboliteks, mida saab operaatoriga !!! (splice) funktsiooni vars() sees lahti pakkida
+    vars(!!!syms(key_vars(ts_data))),
+    scales = "free_y" #, 
+    # ncol = 2
+  ) +
+  labs(
+    title = "Valitud prognoosid koos tegelike andmetega",
+    y = "Väärtus",
+    x = "Periood"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "bottom")
 
 # Uuri aegridade dekompositsiooni
 
