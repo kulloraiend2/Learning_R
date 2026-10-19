@@ -862,8 +862,10 @@ find_ts_reliability <- function(ts_data) {
     # ts_data on tsibble objekt, kus igal unikaalsel aegreal on oma võti
     # Funktsioon group_by_key() rühmitab andmed automaatselt kõigi tsibble võtmetunnuste järgi, ilma et peaks neid eraldi välja kirjutama.
     group_by_key() |>
-    filter(!all(is.na(value))) |> 
-    filter(!all(value == 0, na.rm = TRUE)) |>
+    # Jäta alles seeriad, kus leidub vähemalt üks väärtus, mis EI ole NA ega 0
+    filter(!all(is.na(value) | value == 0)) |> 
+    # filter(!all(is.na(value))) |> 
+    # filter(!all(value == 0, na.rm = TRUE)) |>
     ungroup()
   
   ts_data <- ts_data |> 
@@ -884,7 +886,10 @@ find_ts_reliability <- function(ts_data) {
     filter(max(!!sym(time_var), na.rm = TRUE) == max_period) |> 
     # filter(max(Periood, na.rm = TRUE) == max_period) |> 
     # Väga lühikesed seeriad jäta välja
-    filter(length(!!sym(time_var)) > 3) |> 
+    # filter(length(!!sym(time_var)) > 3) |> 
+    # Võta ainult seeriad, kus on rohkem kui ... mitte NA või mitte 0 väärtust
+    # sum() loendab tingimusele vastavad vaatlused seeria sees kokku:
+    filter(sum(!is.na(value) & value != 0) >= 3) |>
     ungroup()
   
   # Interpoleerime ainult siis, kui veerus 'value' tegelikult leidub NA väärtusi
@@ -952,25 +957,38 @@ find_ts_reliability <- function(ts_data) {
       # )
     ) |> 
     
-    # Lisa mudelite kombinatsioonid
-    mutate(
-      # Ansambel A: Kõigi mudelite võrdselt kaalutud keskmine 
-      # kombineeritud = (auto_arima + auto_ets + nnetar + prophet) / 4,
-      auto_kombineeritud = (auto_arima + auto_ets) / 2 #,
+    # Jäta välja NULL mudelid (mudeli leidmine ebaõnnestus)
+    filter(!is_null_model(auto_arima) & !is_null_model(auto_ets)) 
   
-      # Ansambel B: Kaalutud keskmine (nt suurem kaal stabiilsetel statistilistel mudelitel)
-      # ansambel_kaaludega = (0.35 * auto_arima) + (0.35 * auto_ets) + (0.15 * nnetar) + (0.15 * prophet)
-      # ansambel_kaaludega = (0.40 * auto_arima) + (0.40 * auto_ets) + (0.20 * prophet)
-    )
-  
-  # Vaata sobitatud mudelite tabelit (mable)
-  # print(mudelid)
-  
-  # Prognoosid järgmiseks 1 perioodiks 
-  # Tulemuseks on fable (forecast table) koos jaotuste ja punktprognoosidega (.mean)
-  fc_auto <- mudelid_auto |>
+  if (nrow(mudelid_auto) > 0) {
     
-    forecast(h = 1) # 1 periood ette
+    # Mudeleid õnnestus leida
+    mudelid_auto <- mudelid_auto |> 
+    
+      # Lisa mudelite kombinatsioonid
+      mutate(
+        # Ansambel A: Kõigi mudelite võrdselt kaalutud keskmine 
+        # kombineeritud = (auto_arima + auto_ets + nnetar + prophet) / 4,
+        auto_kombineeritud = (auto_arima + auto_ets) / 2 #,
+    
+        # Ansambel B: Kaalutud keskmine (nt suurem kaal stabiilsetel statistilistel mudelitel)
+        # ansambel_kaaludega = (0.35 * auto_arima) + (0.35 * auto_ets) + (0.15 * nnetar) + (0.15 * prophet)
+        # ansambel_kaaludega = (0.40 * auto_arima) + (0.40 * auto_ets) + (0.20 * prophet)
+      )
+    
+    # Prognoosid järgmiseks 1 perioodiks 
+    # Tulemuseks on fable (forecast table) koos jaotuste ja punktprognoosidega (.mean)
+    fc_auto <- mudelid_auto |>
+      
+      forecast(h = 1) # 1 periood ette
+    
+    # end  Mudeleid õnnestus leida
+  } else {
+    
+    # mudeleid ei õnnestunud leida, ennustusi ei ole
+    fc_auto <- NULL
+    
+  }
   
   # Leia mudelid dekomponeeritud seeriatest
   mudelid_stl <- ts_data_old |>
@@ -987,7 +1005,10 @@ find_ts_reliability <- function(ts_data) {
         ETS(season_adjust ~ season("N")),
         SNAIVE(season_year)
       )
-    ) # |>
+    ) |>
+    # Jäta välja NULL mudelid (mudeli leidmine ebaõnnestus)
+    filter(!is_null_model(dcomp_arima) & !is_null_model(dcomp_ets))
+  
   # # C. 50/50 Ansambel
   # mutate(
   #   # ensemble = (dcomp_arima + dcomp_ets) / 2 # ei tööta siin
@@ -1002,46 +1023,67 @@ find_ts_reliability <- function(ts_data) {
   
   # Prognoosime mõlema mudeliga korraga ja liidame 50/50 ansambli otse prognoositabelisse:
   
-  # Koosta prognoosid dekomponeeritud mudelitest
-  fc_decomp <- mudelid_stl |>
-    forecast(h = 1)
-  
-  # Arvuta ansambel (50/50 kaalutud keskmine jaotustest) prognooside pealt.
-  # Ei jookse kokku metaandmete vigadega: Hoiab ära build_mable() ja combination_model() sisemised konfliktid.
-  
-  # Käsitleb määramatust korrektselt: (value[1] + value[2]) / 2 ei arvuta mitte ainult punktprognoosi keskmist, 
-  # vaid kombineerib ka prognoosi veavahemikud (prediction intervals).
-  fc_ensemble <- fc_decomp |>
-    # fc_decomp on fable (mis baseerub tsibble struktuuril) ning tsibble reeglite kohaselt ei tohi ajaindeksit (Periood) 
-    # panna funktsiooni group_by() sisse tavalise rühmitustunnusena.
+  if (nrow(mudelid_stl) > 0) {
     
-    # Selleks, et saaks vabalt rühmitada korraga võtmete ja indeksi (Periood) järgi, tuleb objekt enne summarise() 
-    # tehet korraks vabastada tsibble piirangutest käsuga as_tibble(), teha keskmistamine ära ning 
-    # seejärel vormistada see tagasi fable objektiks funktsiooniga as_fable().
-    as_tibble() |>
-    # Grupeeri automaatselt seeriate võtmete (nt Näitaja, Tegevusala) pluss ajaindeksi veeru järgi
-    group_by(across(all_of(c(key_vars(ts_data), time_var)))) |>
-    summarise(
-      # Tehe ei liida kokku pelgalt keskväärtusi, vaid arvutab matemaatilise tehte kahe jaotusega:
-      # Uus jaotus = 1/2 ARIMA + 1/2 ETS
-      # Mõju prognoosile:Säilitab prognoosivea ja määramatuse: Uue jaotuse keskväärtus on mõlema mudeli keskmine, 
-      # kuid sellel on ka reaalne hajuvus. (Var > 0).
-      # Kuvab korrektsed usaldusvahemikud: Graafikul autoplot() tekivad ansamblile realistlikud 80% ja 95% prognoosikoridorid.
-      # Kuna kasutada: Kui soovid korrektset prognoosimudelit, kus lisaks keskmisele ootusele soovid hinnata ka parimat/halvimat stsenaariumi ning riske.
-      value = (value[1] + value[2]) / 2,   # liidab tõenäosusjaotused, annab edasi adekvaatse hinnangu tuleviku määramatusele.
-      .mean = mean(.mean),
-      .groups = "drop"
-    ) |>
-    mutate(.model = "dcmp_kombineeritud") |>
-    as_fable(
-      index = !!time_var, # Periood, 
-      key = key_vars(ts_data), 
-      response = "value", 
-      distribution = value
-    )
+    # Mudeleid õnnestus leida
+  
+    # Koosta prognoosid dekomponeeritud mudelitest
+    fc_decomp <- mudelid_stl |>
+      forecast(h = 1)
+    
+    # Arvuta ansambel (50/50 kaalutud keskmine jaotustest) prognooside pealt.
+    # Ei jookse kokku metaandmete vigadega: Hoiab ära build_mable() ja combination_model() sisemised konfliktid.
+    
+    # Käsitleb määramatust korrektselt: (value[1] + value[2]) / 2 ei arvuta mitte ainult punktprognoosi keskmist, 
+    # vaid kombineerib ka prognoosi veavahemikud (prediction intervals).
+    fc_ensemble <- fc_decomp |>
+      # fc_decomp on fable (mis baseerub tsibble struktuuril) ning tsibble reeglite kohaselt ei tohi ajaindeksit (Periood) 
+      # panna funktsiooni group_by() sisse tavalise rühmitustunnusena.
+      
+      # Selleks, et saaks vabalt rühmitada korraga võtmete ja indeksi (Periood) järgi, tuleb objekt enne summarise() 
+      # tehet korraks vabastada tsibble piirangutest käsuga as_tibble(), teha keskmistamine ära ning 
+      # seejärel vormistada see tagasi fable objektiks funktsiooniga as_fable().
+      as_tibble() |>
+      # Grupeeri automaatselt seeriate võtmete (nt Näitaja, Tegevusala) pluss ajaindeksi veeru järgi
+      group_by(across(all_of(c(key_vars(ts_data), time_var)))) |>
+      summarise(
+        # Tehe ei liida kokku pelgalt keskväärtusi, vaid arvutab matemaatilise tehte kahe jaotusega:
+        # Uus jaotus = 1/2 ARIMA + 1/2 ETS
+        # Mõju prognoosile:Säilitab prognoosivea ja määramatuse: Uue jaotuse keskväärtus on mõlema mudeli keskmine, 
+        # kuid sellel on ka reaalne hajuvus. (Var > 0).
+        # Kuvab korrektsed usaldusvahemikud: Graafikul autoplot() tekivad ansamblile realistlikud 80% ja 95% prognoosikoridorid.
+        # Kuna kasutada: Kui soovid korrektset prognoosimudelit, kus lisaks keskmisele ootusele soovid hinnata ka parimat/halvimat stsenaariumi ning riske.
+        value = (value[1] + value[2]) / 2,   # liidab tõenäosusjaotused, annab edasi adekvaatse hinnangu tuleviku määramatusele.
+        .mean = mean(.mean),
+        .groups = "drop"
+      ) |>
+      mutate(.model = "dcmp_kombineeritud") |>
+      as_fable(
+        index = !!time_var, # Periood, 
+        key = key_vars(ts_data), 
+        response = "value", 
+        distribution = value
+      )
+    
+    # Pane prognoosid kokku
+    fc_decomp <- bind_rows(fc_decomp, fc_ensemble)
+    
+    # end  Mudeleid õnnestus leida
+  } else {
+  
+    # mudeleid ei õnnestunud leida, ennustusi ei ole
+    fc_decomp <- NULL
+    
+  }
   
   # Ühenda mittedekomponeeritud seeriatest prognoosid ja kõik dekomponeeritud seeriate prognoosid üheks tabeliks  
-  prognoosid <- bind_rows(fc_auto, fc_decomp, fc_ensemble)
+  prognoosid <- bind_rows(fc_auto, fc_decomp)
+    
+  if (nrow(prognoosid) == 0)  {
+      
+      stop("find_ts_reliability: Ühtegi prognoosi ei õnnestubud leida")
+      
+    }
   
   # Testandmeteks on viimane periood, mille väärtusi tahame kontrollida
   # Arvuta testandmete põhjal täpsused ja vali igale seeriale parima täpsusega mudel
@@ -1251,7 +1293,6 @@ ts_data <- data |>
 # print(ts_data)
 # str(ts_data)
 
-
 # Tuvasta automaatselt aegrea sagedus: 4 kvartalite puhul, 12 kuude puhul
 freq <- guess_frequency(ts_data$Periood)
 
@@ -1289,6 +1330,39 @@ prognoosid <- res$prognoosid
 # print(ts_rel)
 # str(ts_rel)
 
+# Kuva kõigi võtmemuutujate olulisemad erinevused korraga ----
+prognoosid |> 
+  
+  # Jäta ainult huvipakkuvad prognoosid
+  semi_join(
+    ts_rel |>
+      filter(
+        # str_detect(Tegevusala, "Töötlev") #,
+        # Tegelik > 1000000,
+        abs(`z-skoor`) > 0.5
+      ), 
+    by = key_vars(ts_data)
+  ) |>
+  
+  autoplot(ts_data, level = c(80, 95)) +
+  # 2. Jagame paneelideks mitme võtme kombinatsiooni alusel
+  facet_wrap(
+    # vars(`Piirkond/Haldusüksus`, Lisadimensioon), 
+    # vars() ootab sümboleid või loendit väljenditest, samas kui key_vars() tagastab tavalise tekstivektori (nt c("Näitaja", "Reisi eesmärk")).
+    # Funktsioon rlang::syms() teisendab tekstilised veerunimed sümboliteks, mida saab operaatoriga !!! (splice) funktsiooni vars() sees lahti pakkida
+    vars(!!!syms(key_vars(ts_data))),
+    # Kuvab väärtused (graafiku päise tekstid) automaatselt ühel real sobiva eraldajaga (vaikimisi ,)
+    labeller = labeller(.default = label_value, .multi_line = FALSE),
+    scales = "free_y" 
+  ) +
+  labs(
+    title = paste("Valitud prognoosid koos tegelike andmetega", str_split_i(failinimi, "_", 1), prognoosid$Periood[1]),
+    y = "Väärtus",
+    x = "Periood"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "bottom")
+
 # Kirjuta Exceli faili
 # Võta kõik sümbolid stringi algusest kuni esimese alakriipsuni (alakriipsu kaasamata)
 # str_extract(failinimi, "^[^_]+")
@@ -1296,7 +1370,7 @@ prognoosid <- res$prognoosid
 write.xlsx(ts_rel, file = paste(str_split_i(failinimi, "_", 1), "näitajate analüüs.xlsx"))
 
 
-# Illustreeri graafiliselt ----
+# Illustreeri graafiliselt 
 
 # Filtreeri välja üks konkreetse näitaja ja joonista prognoosi koos ajalooga
 unique(ts_data$Näitaja)
@@ -1545,37 +1619,6 @@ prognoosid_crop |>
   theme_minimal() +
   theme(legend.position = "none")
 
-# Kuva kõigi võtmemuutujate olulisemad erinevused korraga ----
-prognoosid |> 
-  
-  # Jäta ainult huvipakkuvad prognoosid
-  semi_join(
-    ts_rel |>
-      filter(
-        # Tegelik > 50,
-        abs(`z-skoor`) > 0
-      ) |>
-      arrange(desc(abs(`z-skoor`))),
-    by = key_vars(ts_data)
-  ) |>
-  
-  autoplot(ts_data, level = c(80, 95)) +
-  # 2. Jagame paneelideks mitme võtme kombinatsiooni alusel
-  facet_wrap(
-    # vars(`Piirkond/Haldusüksus`, Lisadimensioon), 
-    # vars() ootab sümboleid või loendit väljenditest, samas kui key_vars() tagastab tavalise tekstivektori (nt c("Näitaja", "Reisi eesmärk")).
-    # Funktsioon rlang::syms() teisendab tekstilised veerunimed sümboliteks, mida saab operaatoriga !!! (splice) funktsiooni vars() sees lahti pakkida
-    vars(!!!syms(key_vars(ts_data))),
-    scales = "free_y" #, 
-    # ncol = 2
-  ) +
-  labs(
-    title = "Valitud prognoosid koos tegelike andmetega",
-    y = "Väärtus",
-    x = "Periood"
-  ) +
-  theme_minimal() +
-  theme(legend.position = "bottom")
 
 # Uuri aegridade dekompositsiooni
 
