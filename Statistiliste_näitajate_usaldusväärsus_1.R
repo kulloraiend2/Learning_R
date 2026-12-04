@@ -24,6 +24,14 @@ library(feasts)
 # visualiseerimisfunktsioonid eraldi uude spetsiaalsesse paketti nimega ggtime.
 library(ggtime)    # <-- Uus pakett kõigi autoplot() ja graafikufunktsioonide jaoks 
 
+# Kontrolli, kas pakett on installitud (ja vajadusel installi), kuid ilma laadimata ja sidumata.
+# Kasuta funktsioone läbi zoo:: nimeruumi ilma teisi pakette varjutamata
+if (!requireNamespace("zoo", quietly = TRUE)) {
+  install.packages("zoo")
+}
+# library(zoo) # vaja funktsiooni zoo::na.approx() Arvutab puuduvate (NA) väärtuste asemele lineaarse interpoleerimise teel vaheväärtused
+# Jäta library(zoo) ära ja kirjuta koodis lihtsalt zoo::na.approx(), sest zoo varjutab (masks) näiteks tsibble::index() ja base::as.Date() funktsioonid
+
 if (!require("openxlsx")) install.packages("openxlsx")
 library(openxlsx)
 
@@ -33,58 +41,103 @@ library(openxlsx)
 # Faili nimi ----
 
 # PA111: KESKMINE BRUTOKUUPALK, MEDIAAN, DETSIILID JA TÖÖTAJATE ARV TEGEVUSALARÜHMA (EMTAK 2008) JÄRGI (KVARTALID)
-failinimi <- "PA111_20260913-171247.csv"
+failinimi <- "PA111_20261201-105038.csv"
 
 # PA112: KESKMINE BRUTOTUNNIPALK TEGEVUSALARÜHMA JÄRGI (KVARTALID)
 failinimi <- "PA112_20260903-084926.csv"
 
 # PA113: KESKMINE BRUTOKUUPALK JA MEDIAAN TEGEVUSALA (EMTAK 2008) JÄRGI (KVARTALID)
-failinimi <- "PA113_20260903-085631.csv"
+failinimi <- "PA113_20261201-121439.csv"
 
 # PA115: KESKMINE BRUTOKUUPALK, MEDIAAN JA TÖÖTAJATE ARV MAJANDUSÜKSUSE OMANIKU LIIGI JÄRGI (KVARTALID)
-failinimi <- "PA115_20260903-090417.csv"
+failinimi <- "PA115_20261201-134509.csv"
 
 # PA117: KESKMINE BRUTOKUUPALK, MEDIAAN JA TÖÖTAJATE ARV HALDUSÜKSUSE JÄRGI (KVARTALID)
-failinimi <- "PA117_20260903-090810.csv"
+failinimi <- "PA117_20261201-140330.csv"
 
 # PA118: KESKMINE BRUTOTUNNIPALK MAAKONNA JÄRGI (KVARTALID)
 failinimi <- "PA118_20260903-091907.csv"
 
 # PA119: KESKMINE BRUTOKUUPALK, MEDIAAN JA TÖÖTAJATE ARV MAAKONNA JÄRGI (KUUD)
-failinimi <- "PA119_20260903-092838.csv"
+failinimi <- "PA119_20261201-141458.csv"
 
 # PA121: KESKMINE BRUTOKUUPALK, MEDIAAN JA TÖÖTAJATE ARV TEGEVUSALARÜHMA (EMTAK 2008) JÄRGI (KUUD)
-failinimi <- "PA121_20260903-093258.csv"
+failinimi <- "PA121_20261201-142654.csv"
 
-# TO043: TÖÖSTUSTOODANG
-failinimi <- "TO043_20260830-113408.csv"
+# EH0014: EHITUSMAHUINDEKS
+failinimi <- "EH0014_20261126-105959.csv"
+
+# EH0012: EHITUSTÖÖD
+failinimi <- "EH0012_20261126-110626.csv"
+
+# EM041: ETTEVÕTETE MAJANDUSNÄITAJAD
+failinimi <- "EM041_20261130-205423.csv"
 
 # IA002: TARBIJAHINNAINDEKS
-failinimi <- "IA002_20261007-113810.csv"
+failinimi <- "IA002_20261106-083828.csv"
 
 # IA06: EKSPORDIHINNAINDEKS
-failinimi <- "IA06_20260921-091537.csv"
+failinimi <- "IA06_20261120-094728.csv"
+
+# IA08: IMPORDIHINNAINDEKS
+failinimi <- "IA08_20261120-095039.csv"
 
 # IA028: ELUASEME HINNAINDEKS
 failinimi <- "IA028_20260923-223536.csv"
 
-# IA045: EKSPORDI- JA IMPORDIHINNAINDEKS, 2010 = 100 | Hinnaindeks, Tegevusala
-failinimi <- "IA045_20260921-092755.csv"
+# IA039: TÖÖSTUSTOODANGU TOOTJAHINNAINDEKS
+failinimi <- "IA039_20261120-095241.csv"
+
+# IA40: TEENUSTE TOOTJAHINNAINDEKS
+failinimi <- "IA40_20261116-094323.csv"
+
+# IA045: EKSPORDI- JA IMPORDIHINNAINDEKS
+failinimi <- "IA045_20261120-095800.csv"
 
 # IA0230: TARBIJAHINDADE HARMONEERITUD INDEKS
-failinimi <- "IA0230_20261015-081214.csv"
+failinimi <- "IA0230_20261201-144819.csv"
 
 # IA0250: KONSTANTSE MAKSUMÄÄRAGA TARBIJAHINDADE HARMONEERITUD INDEKS, 
-failinimi <- "IA0250_20261015-121254.csv"
+failinimi <- "IA0250_20261117-130614.csv"
 
 # IA0286: OMANIKU KASUTUSES OLEVA ELUASEME HINNAINDEKS
 failinimi <- "IA0286_20260923-224021.csv"
 
+# IA10: EHITUSHINNAINDEKS, 1997 = 100
+failinimi <- "IA10_20261021-100528.csv"
+
+# IA11: EHITUSHINNAINDEKS, 1994 = 100
+failinimi <- "IA11_20261021-101339.csv"
+
+# IA13: REMONDI- JA REKONSTRUEERIMISTÖÖDE HINNAINDEKS, 1997 = 100 |
+failinimi <- "IA13_20261021-101952.csv"
+
+# IA14: REMONDI- JA REKONSTRUEERIMISTÖÖDE HINNAINDEKS, 1997 = 100
+failinimi <- "IA14_20261021-102248.csv"
+
+# IA1472: PÕLLUMAJANDUSSAADUSTE TOOTJAHINNAINDEKS
+failinimi <- "IA1472_20261026-095617.csv"
+
+# IA1492: PÕLLUMAJANDUSSAADUSTE TOOTMISE VAHENDITE OSTUHINNAINDEKS
+failinimi <- "IA1492_20261026-095059.csv"
+
+# ER033: REGISTREERITUD JA PANKROTISTUNUD ETTEVÕTTED
+failinimi <- "ER033_20261109-093546.csv"
+
 # RR10: VALITSEMISSEKTORI FINANTSKONTO 
 failinimi <- "RR10_20260923-154021.csv"
 
+# RR024: RIIGIEELARVESSE LAEKUNUD MAKSUD (KVARTALID)
+failinimi<- "RR024_20261118-103817.csv"
+
+# RR025: KOHALIKESSE EELARVETESSE LAEKUNUD MAKSUD
+failinimi <- "RR025_20261118-104651.csv"
+
+# RR026: RIIKLIKE JA KOHALIKE MAKSUDE LAEKUMINE
+failinimi <- "RR026_20261118-105127.csv"
+
 # RR027: RIIGIEELARVESSE LAEKUNUD MAKSUD (KUUD)
-failinimi <- "RR027_20260922-091037.csv"
+failinimi <- "RR027_20261120-100944.csv"
 
 # RR055: VALITSEMISSEKTORI TULUD JA KULUD
 failinimi <- "RR055_20260923-164821.csv"
@@ -102,7 +155,13 @@ failinimi <- "RR059_20260923-153502.csv"
 failinimi <- "RR060_20260923-163221.csv"
 
 # RRI05: ELUKINDLUSTUS LIIGI JA KINDLUSTUSANDJA JÄRGI (KUUD)
-failinimi <- "RRI05_20260925-110931.csv"
+failinimi <- "RRI05_20261125-090634.csv"
+
+# RRI07: KAHJUKINDLUSTUS LIIGI JA KINDLUSTUSANDJA JÄRGI (KUUD)
+failinimi <- "RRI07_20261125-094217.csv"
+
+# TS54: RIIGISISENE JA RAHVUSVAHELINE KAUBAVEDU MAANTEEL
+failinimi <- "TS54_20261130-204735.csv"
 
 # TS154: RAHVUSVAHELINE LAEVALIIKLUS SADAMATE KAUDU 
 failinimi <- "TS154_20260923-144547.csv"
@@ -114,13 +173,28 @@ failinimi <- "RR0295_20260923-163916.csv"
 failinimi <- "TS180_20260923-121038.csv"
 
 # TS1420: SÕITJATE- JA KAUBAVEDU RAUDTEEL
-failinimi <- "TS1420_20260830-142812.csv"
+failinimi <- "TS1423_20261027-082117.csv"
 
 # RR026: RIIKLIKE JA KOHALIKE MAKSUDE LAEKUMINE
 failinimi <- "RR026_20260830-173043.csv"
 
 # RR022: RIIKLIKE JA KOHALIKE MAKSUDE LAEKUMINE | Aasta
 failinimi <- "RR022_20260830-192319.csv"
+
+# KE20: ELEKTRIENERGIA JA SOOJUSE TOOTMINE NING TOODANGUINDEKS
+failinimi <- "KE20_20261030-104822.csv"
+
+# KE21: ELEKTRIENERGIA TOOTMINE, IMPORT, EKSPORT JA MÜÜK
+failinimi <- "KE21_20261030-105635.csv"
+
+# KE22: KÜTUSE TARBIMINE ENERGIA TOOTMISEKS JA LAOVAR
+failinimi <- "KE22_20261030-110650.csv"
+
+# KE23: VEDELKÜTUSE JA MAAGAASIGA VARUSTATUS (KUUD) 
+failinimi <- "KE23_20261030-103842.csv"
+
+# KE0230: ENERGIABILANSS |
+failinimi <- "KE0230_20261102-104942.csv"
 
 # KM0107: KAUBANDUSETTEVÕTETE TULUD, KULUD, KAUBANDUSLIK JUURDEHINDLUS
 failinimi <- "KM0107_20260831-103028.csv"
@@ -137,20 +211,23 @@ failinimi <- "RR10_20260901-112120.csv"
 # RAA0061: SISEMAJANDUSE KOGUPRODUKT TARBIMISE MEETODIL (ESA 2010)
 failinimi <- "RAA0061_20260831-173434.csv"
 
-# KM024: HULGIKAUBANDUSETTEVÕTETE MÜÜGITULU VÄÄRTUS- JA MAHUINDEKS TEGEVUSALA (EMTAK 2008) JÄRGI
-failinimi <- "KM024_20260930-113420.csv"
+# KM020: KAUBANDUSETTEVÕTETE (V.A HULGIMÜÜK JA VAHENDUSKAUBANDUS) MÜÜGITULU JA MAHUINDEKS
+failinimi <- "KM020_20261127-111324.csv"
+
+# KM024: HULGIKAUBANDUSETTEVÕTETE MÜÜGITULU VÄÄRTUS- JA MAHUINDEKS 
+failinimi <- "KM024_20261127-100740.csv"
 
 # KM0104: KAUPADE JAEMÜÜK 
 failinimi <- "KM0104_20260831-102022.csv"
 
 # TE011: TEENUSTE MÜÜGI- JA MAHUINDEKSID
-failinimi <- "TE011_20260930-114304.csv"
+failinimi <- "TE011_20261030-111616.csv"
 
 # TE0114: TEENINDUSETTEVÕTETE TULUD JA KULUD
 failinimi <- "TE0114_20260901-142936.csv"
 
 # VKK10: KAUPADE EKSPORT JA IMPORT | voog, kaup (KN), riik, näitaja ning kuu
-failinimi <- "VKK10_20261012-111323.csv"
+failinimi <- "VKK10_20261109-090417.csv"
 
 # VKK14: KAUPADE EKSPORT JA IMPORT
 failinimi <- "VKK14_20261011-104300.csv"
@@ -162,19 +239,19 @@ failinimi <- "VKK24_20261012-114720.csv"
 failinimi <- "VKT18_20260921-130433.csv"
 
 # VKT24 Teenuse väärtus, miljonit eurot | voog, partnertsoon, teenus (EBOPS) ning kvartal
-failinimi <- "VKT24_20260902-094801.csv"
-
-# TO0053: TÖÖSTUSTOODANGU MAHUINDEKS TEGEVUSALA (EMTAK 2008) JÄRGI (KUUD)
-failinimi <- "TO0053_20261005-115143.csv"
-
-# TO0083: TÖÖSTUSTOODANGU MÜÜGIINDEKS | Näitaja, Tegevusala, Korrigeerimine ning Vaatlusperiood
-failinimi <- "TO0083_20261005-105000.csv"
+failinimi <- "VKT24_20261202-125518.csv"
 
 # TO031: TÖÖSTUSTOODETE TOOTMINE | Näitaja, Toode ning Vaatlusperiood
-failinimi <- "TO031_20261005-125542.csv"
+failinimi <- "TO031_20261204-110938.csv"
 
 # TO043: TÖÖSTUSTOODANG | Näitaja, Tegevusala ning Vaatlusperiood
-failinimi <- "TO043_20261005-124107.csv"
+failinimi <- "TO043_20261204-105122.csv"
+
+# TO0053: TÖÖSTUSTOODANGU MAHUINDEKS TEGEVUSALA (EMTAK 2008) JÄRGI (KUUD)
+failinimi <- "TO0053_20261204-104128.csv"
+
+# TO0083: TÖÖSTUSTOODANGU MÜÜGIINDEKS | Näitaja, Tegevusala, Korrigeerimine ning Vaatlusperiood
+failinimi <- "TO0083_20261204-100619.csv"
 
 # KE032: ELEKTRIJAAMADE VÕIMSUS
 failinimi <- "KE032_20260907-104928.csv"
@@ -191,17 +268,23 @@ failinimi <- "PAV011_20260908-101736.csv"
 # PAT21: TÖÖJÕUKULUINDEKSID, 2020 = 100
 failinimi <- "PAT21_20260908-105842.csv"
 
+# SK153: KESKMINE PENSION JA VANADUSPENSION KUUS
+failinimi <- "SK153_20261118-102302.csv"
+
+# SK51: TÖÖTUSKINDLUSTUSHÜVITISE SAAJAD
+failinimi <- "SK51_20261118-102844.csv"
+
 # SKK01: SOTSIAALKAITSEKULUTUSED
 failinimi <- "SKK01_20260910-105631.csv"
+
+# SKK02: SOTSIAALHÜVITISED
+failinimi <- "SKK02_20260910-110136.csv"
 
 # TU51: ELANIKE ÖÖBIMISEGA SISE- JA VÄLISREISID 
 failinimi <- "TU51_20261012-175918.csv"
 
 # TU121: MAJUTATUD
 failinimi <- "TU121_20260910-110743.csv"
-
-# SKK02: SOTSIAALHÜVITISED
-failinimi <- "SKK02_20260910-110136.csv"
 
 # RRI05: ELUKINDLUSTUS LIIGI JA KINDLUSTUSANDJA JÄRGI (KUUD)
 failinimi <- "RRI05_20260913-133807.csv"
@@ -210,16 +293,25 @@ failinimi <- "RRI05_20260913-133807.csv"
 failinimi <- "RRI07_20260925-123222.csv"
 
 # PM09: LOOMAD JA LINNUD
-failinimi <- "PM09_20260914-102950.csv"
+failinimi <- "PM09_20261110-090045.csv"
+
+# PM10: LOOMAKASVATUSSAADUSTE TOODANG
+failinimi <- "PM10_20261110-091102.csv"
 
 # PM12: LOOMADE JA LINDUDE PRODUKTIIVSUS
-failinimi <- "PM12_20260914-104024.csv"
+failinimi <- "PM12_20261110-091920.csv"
 
 # PM18: PIIMA KOKKUOST
-failinimi <- "PM18_20260925-150022.csv"
+failinimi <- "PM18_20261125-104214.csv"
 
 # PM19: PIIMATOODETE TOOTMINE 
-failinimi <- "PM19_20260925-151045.csv"
+failinimi <- "PM19_20261125-104610.csv"
+
+# PM190: TEGEVUSLOAGA LIHAKÄITLEMISETTEVÕTETES TAPETUD LOOMAD NING NEIST SAADUD LIHA
+failinimi <- "PM190_20261030-102814.csv"
+
+# PM192: VEISTE, SIGADE, LAMMASTE JA KITSEDE KOKKUOST
+failinimi <- "PM192_20261030-100915.csv"
 
 # PM54: PÕLLUMAJANDUSTOODANG, VAHETARBIMINE, LISANDVÄÄRTUS, KAPITALI KOGUMAHUTUS VASTAVA AASTA ALUSHINDADES JA PÕLLUMAJANDUSE TÖÖJÕUD
 failinimi <- "PM54_20261002-130413.csv"
@@ -227,14 +319,23 @@ failinimi <- "PM54_20261002-130413.csv"
 # PM55: PÕLLUMAJANDUSTOODANG, VAHETARBIMINE, LISANDVÄÄRTUS JA KAPITALI KOGUMAHUTUS EELMISE AASTA ALUSHINDADES
 failinimi <- "PM55_20261002-130834.csv"
 
+# PM59: KASUTATAVA PÕLLUMAJANDUSMAA HEKTARI MÜÜGI- JA RENDIHIND
+failinimi <- "PM59_20261116-145025.csv"
+
 # TS205: LENNULIIKLUS TALLINNA LENNUJAAMA KAUDU 
 failinimi <- "TS205_20260925-144751.csv"
 
 # TT065: REGISTREERITUD TÖÖTUD
-failinimi <- "TT065_20261016-130523.csv"
+failinimi <- "TT065_20261117-110536.csv"
 
 # TT066: REGISTREERITUD TÖÖTUD | Aasta, Kuu, Piirkond/maakond ning Haridustase
 failinimi <- "TT066_20260917-105657.csv"
+
+# TT445: TÖÖTUD
+failinimi <- "TT445_20261116-142314.csv"
+
+# TT4660: TÖÖJÕUD, HÕIVATUD, TÖÖJÕUS OSALEMISE MÄÄR JA TÖÖHÕIVE MÄÄR
+failinimi <- "TT4660_20261116-143302.csv"
 
 # NH15: MADALA HARIDUSTASEMEGA NOORED 
 failinimi <- "NH15_20260922-093854.csv"
@@ -856,16 +957,19 @@ find_ts_reliability <- function(ts_data) {
   time_var <- index_var(ts_data)
   
   ts_data <- ts_data |>
-    # Jäta alles ainult need seeriad, kus mitte kõik väärtused 
-    #   ei puudu (tühi seeria)
-    #   ei ole nullid (st eemalda seeriad, kus kõik vaatlused on 0) 
+    # Jäta alles ainult need seeriad, kus 
+    #   puuduvaid väärtusi on alla 3
+    #   unikaalseid väärtusi vaid 1 (nt kõik on 0 või muu konstant)
     # ts_data on tsibble objekt, kus igal unikaalsel aegreal on oma võti
     # Funktsioon group_by_key() rühmitab andmed automaatselt kõigi tsibble võtmetunnuste järgi, ilma et peaks neid eraldi välja kirjutama.
     group_by_key() |>
     # Jäta alles seeriad, kus leidub vähemalt üks väärtus, mis EI ole NA ega 0
-    filter(!all(is.na(value) | value == 0)) |> 
-    # filter(!all(is.na(value))) |> 
-    # filter(!all(value == 0, na.rm = TRUE)) |>
+    filter(
+      # Kuna tühja (ainult NA-dest koosneva) seeria puhul tagastab n_distinct(value, na.rm = TRUE) tulemuseks 0, 
+      # viskab tingimus automaatselt välja nii täiesti tühjad, konstantsed (sh ainult nullidest koosnevad) kui ka liiga lühikesed seeriad.
+      n_distinct(value, na.rm = TRUE) > 1, 
+      sum(!is.na(value)) >= 3
+    ) |> 
     ungroup()
   
   ts_data <- ts_data |> 
@@ -885,27 +989,81 @@ find_ts_reliability <- function(ts_data) {
     group_by_key() |>
     filter(max(!!sym(time_var), na.rm = TRUE) == max_period) |> 
     # filter(max(Periood, na.rm = TRUE) == max_period) |> 
-    # Väga lühikesed seeriad jäta välja
-    # filter(length(!!sym(time_var)) > 3) |> 
-    # Võta ainult seeriad, kus on rohkem kui ... mitte NA või mitte 0 väärtust
-    # sum() loendab tingimusele vastavad vaatlused seeria sees kokku:
-    filter(sum(!is.na(value) & value != 0) >= 3) |>
     ungroup()
+  
+  # Interpoleerime puuduvad väärtused. STL dekompositsioonil ei või olla puuduvaid, NA väärtusi
+  # ToDo: Kas peaks interpoleerima ka ilma dekomponeerimata mudeli jaoks?
   
   # Interpoleerime ainult siis, kui veerus 'value' tegelikult leidub NA väärtusi
   # funktsioon interpolate() eeldab andmestikus vähemalt ühe NA väärtuse olemasolu. 
   # Kui üheski seerias puuduvaid väärtusi ei leidu (või kui konkreetse seeria sees NA-sid pole), 
-  # jääb mudeli sisemine asendusstruktuur tühjaks ja kood viskab indekseerimisvea subscript out of bounds.
-  if (anyNA(ts_data$value)) {
+  # jääb mudeli sisemine asendusstruktuur tühjaks ja tekib null mudel interpoleerimiseks, millega interpoleerimine ei saa hakkama.
   
-    # Interpoleerime puuduvad väärtused. STL dekompositsioonil ei või olla puuduvaid, NA väärtusi
-    # ToDo: Kas peaks interpoleerima ka ilma dekomponeerimata mudeli jaoks?
-    ts_data <- ts_data |>
-      # Interpoleerime NA väärtused ARIMA abil seeriate kaupa
-      model(arima_impute = ARIMA(value)) |>
-      interpolate(ts_data)
+  # Seeriad, kus NA väärtused puuduvad, jäta interpoleerimata. Seal pole midagi vaja teha.
+  # Eralda õnnestunud ARIMA-mudelid NULL-mudelitest ja kasutada viimaste puhul varulahendust.
+  
+  # key variables
+  kv <- key_vars(ts_data)
+  
+  # 1. Eralda seeriad, kus NA-sid üldse ei esine (neid pole vaja mudeldada)
+  ts_complete <- ts_data |>
+    group_by_key() |>
+    filter(!anyNA(value)) |>
+    ungroup()
+  
+  ts_missing <- ts_data |>
+    group_by_key() |>
+    filter(anyNA(value)) |>
+    ungroup()
+  
+  if (nrow(ts_missing) > 0) {
+    # 2. Sobita ARIMA ainult puuduvate väärtustega seeriatele
+    fit_impute <- ts_missing |>
+      model(arima_impute = ARIMA(value))
     
-  }
+    # 3. Eralda õnnestunud mudelid ja NULL-mudelid
+    fit_ok <- fit_impute |>
+      filter(!map_lgl(arima_impute, is_null_model))
+    
+    keys_failed <- fit_impute |>
+      filter(map_lgl(arima_impute, is_null_model)) |>
+      as_tibble() |>
+      select(all_of(kv))
+    
+    # 4. Interpoleeri õnnestunud seeriad ARIMA abil
+    ts_arima_done <- if (nrow(fit_ok) > 0) {
+      ts_ok_input <- ts_missing |>
+        semi_join(as_tibble(fit_ok) |> select(all_of(kv)), by = kv)
+      interpolate(fit_ok, ts_ok_input)
+    } else {
+      ts_missing[0, ]
+    }
+    
+    # 5. Varulahendus NULL-mudelitele (lineaarne interpoleerimine + otste täitmine)
+    ts_fallback_done <- if (nrow(keys_failed) > 0) {
+      ts_missing |>
+        semi_join(keys_failed, by = kv) |>
+        group_by_key() |>
+        mutate(
+          # na.approx paketist zoo vajab vähemalt 2 mitte-NA väärtust, muidu viskab vea
+          # Arvutab puuduvate (NA) väärtuste asemele lineaarse interpoleerimise teel vaheväärtused
+          value = if (sum(!is.na(value)) >= 2) {
+            zoo::na.approx(value, na.rm = FALSE)
+          } else {
+            value
+          }
+        ) |>
+        fill(value, .direction = "downup") |>
+        ungroup()
+    } else {
+      ts_missing[0, ]
+    }
+    
+    # 6. Ühenda kõik osad tagasi üheks tsibble objektiks
+    ts_data <- bind_rows(ts_complete, ts_arima_done, ts_fallback_done) |>
+      arrange(across(all_of(c(kv, index_var(ts_data)))))
+    
+  } # end (nrow(ts_missing) > 0) leidus puuduvate väärtustega seeriaid
   
   # Eralda andmetest viimane periood, mille väärtusi tahame kontrollida
   ts_data_new <- ts_data |> 
@@ -1337,9 +1495,13 @@ prognoosid |>
   semi_join(
     ts_rel |>
       filter(
-        # str_detect(Tegevusala, "Töötlev") #,
+        # str_detect(Tegevusala, "Kokku "),
+        # str_detect(Lisadimensioon, "Kokku"),
+        # str_detect(Näitaja, "muutus", negate = TRUE),
         # Tegelik > 1000000,
-        abs(`z-skoor`) > 0.5
+        abs(`z-skoor`) >= 2
+        # `Maksu liik` == "Maksud"
+        
       ), 
     by = key_vars(ts_data)
   ) |>
